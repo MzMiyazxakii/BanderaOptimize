@@ -1,5 +1,5 @@
 <Window x:Class="BanderaOptimize.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="" Icon="/BanderaOptimize;component/Assets/RamIcon.ico" Width="1120" Height="780" MinWidth="980" MinHeight="700" WindowStartupLocation="CenterScreen" Background="#0B0F17" Foreground="#EDF2FA">
- <TabControl Margin="16"><TabItem Header="FPS"><Grid Margin="12">
+ <Grid><TabControl Margin="16"><TabItem Header="FPS"><Grid Margin="12">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <Grid Grid.Row="0" Margin="0,0,0,22"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
    <Image Source="/BanderaOptimize;component/Assets/RamIcon.ico" Width="76" Height="54" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"/>
@@ -97,5 +97,5 @@
     <Button x:Name="ConnectToggleButton" Grid.Column="1" Content="ВКЛЮЧИТЬ CONNECT" Click="ToggleConnect_Click" Background="#7C3AED" Padding="24,14"/>
    </Grid>
   </Grid>
- </TabItem></TabControl>
+ </TabItem></TabControl><Button x:Name="SettingsButton" Content="⚙" Width="38" Height="34" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,30,0" Click="OpenSettings_Click" FontSize="20" Padding="0" Panel.ZIndex="5" ToolTip="Настройки программы"/></Grid>
 </Window>
