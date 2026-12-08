@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Windows;
-using System.Windows.Media;
+using System.Windows.Media;\nusing Microsoft.Win32;
 using System.Windows.Threading;
 using BanderaOptimize.Models;
 using BanderaOptimize.Services;
@@ -24,11 +24,11 @@ public partial class MainWindow : Window
         Closing += (_, _) => StopAndRestore();
     }
 
-    private void RefreshProcesses_Click(object sender, RoutedEventArgs e) => RefreshProcesses();
+    private void RefreshProcesses_Click(object sender, RoutedEventArgs e) => RefreshProcesses();\n\n    private void BrowseGame_Click(object sender, RoutedEventArgs e)\n    {\n        var dialog = new OpenFileDialog { Filter = "Исполняемые файлы (*.exe)|*.exe|Все файлы (*.*)|*.*", Title = "Выбери игру или программу" };\n        if (dialog.ShowDialog(this) == true) { GameCombo.SelectedItem = null; GameCombo.Text = Path.GetFileNameWithoutExtension(dialog.FileName); }\n    }\n\n    private string GetGameName() => (GameCombo.SelectedItem as ProcessEntry)?.Name ?? Path.GetFileNameWithoutExtension(GameCombo.Text.Trim());
 
     private void RefreshProcesses()
     {
-        var currentGame = (GameCombo.SelectedItem as ProcessEntry)?.Name;
+        var currentGame = (GameCombo.SelectedItem as ProcessEntry)?.Name ?? GameCombo.Text;
         var currentExcluded = ExclusionList.SelectedItems.Cast<ProcessEntry>().Select(x => x.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var entries = new List<ProcessEntry>();
         foreach (var p in Process.GetProcesses())
@@ -47,7 +47,7 @@ public partial class MainWindow : Window
         GameCombo.ItemsSource = entries;
         ExclusionList.ItemsSource = entries;
         var selected = entries.FirstOrDefault(x => x.Name.Equals(currentGame, StringComparison.OrdinalIgnoreCase));
-        GameCombo.SelectedItem = selected ?? entries.FirstOrDefault(x => x.Name.Contains("javaw", StringComparison.OrdinalIgnoreCase));
+        if (selected is not null) GameCombo.SelectedItem = selected;\n        else if (string.IsNullOrWhiteSpace(currentGame)) GameCombo.SelectedItem = entries.FirstOrDefault(x => x.Name.Contains("javaw", StringComparison.OrdinalIgnoreCase));\n        else GameCombo.Text = currentGame;
         foreach (var entry in entries)
             if (currentExcluded.Contains(entry.Name)) ExclusionList.SelectedItems.Add(entry);
         ActivityText.Text = $"Найдено процессов: {entries.Count}";
@@ -87,14 +87,14 @@ public partial class MainWindow : Window
         StatusDot.Fill = new SolidColorBrush(Color.FromRgb(52, 211, 153));
         StatusText.Text = "ОПТИМИЗАЦИЯ АКТИВНА";
         StatusText.Foreground = new SolidColorBrush(Color.FromRgb(110, 231, 183));
-        ActivityText.Text = $"Цель: {game.Name}  ·  Discord: {(int)DiscordSlider.Value}%";
+        ActivityText.Text = $"Цель: {gameName}  ·  Discord: {(int)DiscordSlider.Value}%";
         ApplyPass();
         _timer.Start();
     }
 
     private void ApplyPass()
     {
-        if (!_enabled || GameCombo.SelectedItem is not ProcessEntry game) return;
+        if (!_enabled) return;\n        var gameName = GetGameName();\n        if (string.IsNullOrWhiteSpace(gameName)) return;
         var exclusions = ExclusionList.SelectedItems.Cast<ProcessEntry>().Select(x => x.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         exclusions.Add("Discord");
         exclusions.Add("DiscordCanary");
@@ -102,9 +102,9 @@ public partial class MainWindow : Window
         var discordIntensity = (int)DiscordSlider.Value;
         try
         {
-            var boosted = _optimizer.Apply(game.Name, exclusions);
+            var boosted = _optimizer.Apply(gameName, exclusions);
             var discordCount = _discord.Apply(discordIntensity);
-            ActivityText.Text = $"Активно  ·  {game.Name}: High  ·  Discord: {discordCount} процессов  ·  Исключений: {exclusions.Count}";
+            ActivityText.Text = $"Активно  ·  {gameName}: High  ·  Discord: {discordCount} процессов  ·  Исключений: {exclusions.Count}";
         }
         catch (Exception ex)
         {
