@@ -1,5 +1,5 @@
 <Window x:Class="BanderaOptimize.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="" Icon="/BanderaOptimize;component/Assets/RamIcon.ico" Width="1120" Height="780" MinWidth="980" MinHeight="700" WindowStartupLocation="CenterScreen" Background="#0B0F17" Foreground="#EDF2FA">
- <Grid Margin="28">
+ <TabControl Margin="16"><TabItem Header="FPS"><Grid Margin="12">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <Grid Grid.Row="0" Margin="0,0,0,22"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
    <Image Source="/BanderaOptimize;component/Assets/RamIcon.ico" Width="76" Height="54" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"/>
@@ -52,5 +52,50 @@
    <StackPanel VerticalAlignment="Center"><TextBlock x:Name="ActivityText" Text="Готов к запуску" Foreground="#AAB8CC" FontSize="12"/><TextBlock Text="Приложение работает в фоне с минимальной частотой опроса." Foreground="#718198" FontSize="10" Margin="0,3,0,0"/></StackPanel>
    <Button x:Name="ToggleButton" Grid.Column="1" Content="ВКЛЮЧИТЬ ОПТИМИЗАЦИЮ" Background="#7C3AED" Padding="25,15" FontSize="12" Click="ToggleOptimization_Click"/>
   </Grid>
- </Grid>
+ </Grid></TabItem>
+ <TabItem Header="CONNECT">
+  <Grid Margin="18">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <StackPanel Grid.Row="0" Margin="0,0,0,16">
+    <TextBlock Text="CONNECT  /  СЕТЕВОЙ ОПТИМИЗАТОР" Foreground="#A78BFA" FontSize="12" FontWeight="Bold"/>
+    <TextBlock Text="Приоритет игрового трафика и контроль фоновой нагрузки" FontSize="21" FontWeight="SemiBold" Margin="0,7,0,4"/>
+    <TextBlock Text="Выбери запущенную игру. CONNECT назначит ей высокий DSCP-приоритет, а остальным приложениям — ограничение исходящей скорости. Исключения останутся без изменений." Foreground="#91A0B7" FontSize="12" TextWrapping="Wrap"/>
+   </StackPanel>
+   <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="0.9*"/></Grid.ColumnDefinitions>
+    <StackPanel Grid.Column="0">
+     <Border Background="#121A27" CornerRadius="16" Padding="20" Margin="0,0,0,14">
+      <StackPanel><TextBlock Text="01 / ИГРОВОЕ ПРИЛОЖЕНИЕ" Foreground="#A78BFA" FontSize="11" FontWeight="Bold" Margin="0,0,0,10"/>
+       <ComboBox x:Name="ConnectGameCombo" DisplayMemberPath="DisplayName" Height="38"/>
+       <Button Content="ОБНОВИТЬ СПИСОК" Click="RefreshConnectProcesses_Click" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+       <TextBlock Text="Поддерживаются Roblox, STALCRAFT и другие приложения Windows. Процесс игры должен быть запущен." Foreground="#91A0B7" FontSize="11" TextWrapping="Wrap" Margin="0,12,0,0"/>
+      </StackPanel>
+     </Border>
+     <Border Background="#121A27" CornerRadius="16" Padding="20">
+      <StackPanel><TextBlock Text="02 / ИСКЛЮЧЕНИЯ" Foreground="#A78BFA" FontSize="11" FontWeight="Bold" Margin="0,0,0,10"/>
+       <ListBox x:Name="ConnectExclusionList" Height="250" SelectionMode="Multiple" Background="#0D1420" BorderThickness="0" DisplayMemberPath="DisplayName"/>
+       <TextBlock Text="Выбранные приложения не будут ограничиваться." Foreground="#91A0B7" FontSize="10" Margin="0,8,0,0"/>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+    <StackPanel Grid.Column="2">
+     <Border Background="#121A27" CornerRadius="16" Padding="20" Margin="0,0,0,14">
+      <StackPanel><TextBlock Text="03 / СЕТЕВОЙ ПРИОРИТЕТ" Foreground="#A78BFA" FontSize="11" FontWeight="Bold" Margin="0,0,0,10"/>
+       <TextBlock Text="Игровой трафик: DSCP 46 (EF)" FontSize="15" FontWeight="SemiBold"/>
+       <TextBlock Text="Фоновые приложения: ограничение исходящей скорости до 5 Мбит/с на приложение. Системные процессы и исключения не затрагиваются." Foreground="#91A0B7" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0"/>
+      </StackPanel>
+     </Border>
+     <Border Background="#121A27" CornerRadius="16" Padding="20">
+      <StackPanel><TextBlock Text="04 / ДИАГНОСТИКА МАРШРУТА" Foreground="#A78BFA" FontSize="11" FontWeight="Bold" Margin="0,0,0,10"/>
+       <TextBlock x:Name="ConnectDiagnostics" Text="Ожидание запуска CONNECT." Foreground="#CBD5E1" FontSize="12" TextWrapping="Wrap"/>
+       <Button Content="ПРОВЕРИТЬ ТЕКУЩИЕ УЗЛЫ" Click="ScanConnectRoute_Click" HorizontalAlignment="Left" Margin="0,14,0,0"/>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+   </Grid>
+   <Grid Grid.Row="2" Margin="0,16,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <TextBlock x:Name="ConnectStatus" Text="CONNECT выключен" Foreground="#AAB8CC" VerticalAlignment="Center"/>
+    <Button x:Name="ConnectToggleButton" Grid.Column="1" Content="ВКЛЮЧИТЬ CONNECT" Click="ToggleConnect_Click" Background="#7C3AED" Padding="24,14"/>
+   </Grid>
+  </Grid>
+ </TabItem></TabControl>
 </Window>
