@@ -13,12 +13,14 @@ public partial class MainWindow : Window
     private readonly ProcessOptimizer _optimizer = new();
     private readonly DiscordOptimizer _discord = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private int _discordIntensity = 50;
     private bool _enabled;
     private bool _closing;
 
     public MainWindow()
     {
         InitializeComponent();
+        UpdateDiscordPreset();
         RefreshProcesses();
         _timer.Tick += (_, _) => ApplyPass();
         Closing += (_, _) => StopAndRestore();
@@ -92,12 +94,20 @@ public partial class MainWindow : Window
         ActivityText.Text = $"Найдено процессов: {entries.Count}";
     }
 
-    private void DiscordSlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    private void DiscordPreset_Click(object sender, RoutedEventArgs e)
     {
-        if (DiscordPercent is null) return;
-        var value = (int)Math.Round(e.NewValue / 25) * 25;
-        DiscordPercent.Text = value == 0 ? "ВЫКЛ" : $"{value}%";
-        DiscordDescription.Text = value switch
+        if (sender is Button button && int.TryParse(button.Tag?.ToString(), out var value))
+        {
+            _discordIntensity = Math.Clamp(value, 0, 100);
+            UpdateDiscordPreset();
+            if (_enabled) ApplyPass();
+        }
+    }
+
+    private void UpdateDiscordPreset()
+    {
+        DiscordPercent.Text = _discordIntensity == 0 ? "ВЫКЛ" : $"{_discordIntensity}%";
+        DiscordDescription.Text = _discordIntensity switch
         {
             0 => "Discord не оптимизируется. Его приоритет не меняется.",
             25 => "Лёгкий режим: приоритет Normal. Минимальное вмешательство.",
@@ -105,6 +115,14 @@ public partial class MainWindow : Window
             75 => "Усиленный режим: Below Normal и отключение динамического повышения приоритета.",
             _ => "Максимальный режим: Idle. Под нагрузкой Discord может заметно тормозить."
         };
+
+        var normal = new SolidColorBrush(Color.FromRgb(38, 53, 75));
+        var selected = new SolidColorBrush(Color.FromRgb(124, 58, 237));
+        DiscordOffButton.Background = _discordIntensity == 0 ? selected : normal;
+        Discord25Button.Background = _discordIntensity == 25 ? selected : normal;
+        Discord50Button.Background = _discordIntensity == 50 ? selected : normal;
+        Discord75Button.Background = _discordIntensity == 75 ? selected : normal;
+        Discord100Button.Background = _discordIntensity == 100 ? selected : normal;
     }
 
     private void ToggleOptimization_Click(object sender, RoutedEventArgs e)
@@ -133,7 +151,7 @@ public partial class MainWindow : Window
         StatusDot.Fill = new SolidColorBrush(Color.FromRgb(52, 211, 153));
         StatusText.Text = "ОПТИМИЗАЦИЯ АКТИВНА";
         StatusText.Foreground = new SolidColorBrush(Color.FromRgb(110, 231, 183));
-        ActivityText.Text = $"Цель: {gameName}  ·  Discord: {(int)DiscordSlider.Value}%";
+        ActivityText.Text = $"Цель: {gameName}  ·  Discord: {_discordIntensity}%";
 
         ApplyPass();
         _timer.Start();
@@ -151,11 +169,10 @@ public partial class MainWindow : Window
         exclusions.Add("DiscordCanary");
         exclusions.Add("DiscordPTB");
 
-        var discordIntensity = (int)DiscordSlider.Value;
         try
         {
             var boosted = _optimizer.Apply(gameName, exclusions);
-            var discordCount = _discord.Apply(discordIntensity);
+            var discordCount = _discord.Apply(_discordIntensity);
             var gameState = boosted > 0 ? "High" : "ожидание запуска";
             ActivityText.Text =
                 $"Активно  ·  {gameName}: {gameState}  ·  Discord: {discordCount} процессов  ·  Исключений: {exclusions.Count}";
