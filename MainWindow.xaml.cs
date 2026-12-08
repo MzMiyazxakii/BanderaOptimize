@@ -25,11 +25,6 @@ public partial class MainWindow : Window
     private readonly AppSettings _appSettings = AppSettingsStore.Load();
     private Forms.NotifyIcon? _trayIcon;
     private CrosshairWindow? _crosshairWindow;
-    private bool _stalzoneInitialized;
-    private Microsoft.Web.WebView2.Wpf.WebView2? _stalzoneBrowser;
-    private const string StalzoneHome = "https://stalzone.wiki/";
-    private const string StalzoneItems = "https://stalzone.wiki/items";
-    private const string StalzoneBuilds = "https://stalzone.wiki/builds-calculator";
 
     public MainWindow()
     {
@@ -49,41 +44,27 @@ public partial class MainWindow : Window
 
 
 
-    private async void StalzoneBrowser_Loaded(object sender, RoutedEventArgs e)
+    private void OpenStalzonePage(string url)
     {
-        if (_stalzoneInitialized) return;
-        _stalzoneInitialized = true;
         try
         {
-            StalzoneStatus.Text = "Загрузка STALZONE Wiki…";
-            _stalzoneBrowser = new Microsoft.Web.WebView2.Wpf.WebView2();
-            StalzoneBrowserHost.Children.Add(_stalzoneBrowser);
-            await _stalzoneBrowser.EnsureCoreWebView2Async();
-            _stalzoneBrowser.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
-            _stalzoneBrowser.CoreWebView2.Settings.IsStatusBarEnabled = false;
-            _stalzoneBrowser.CoreWebView2.Navigate(StalzoneHome);
-            StalzoneStatus.Text = "Поиск предметов и калькуляторы доступны с официального сайта.";
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            StalzoneStatus.Text = "STALZONE Wiki открыта в браузере.";
         }
         catch (Exception ex)
         {
-            StalzoneStatus.Text = "Не удалось запустить встроенный браузер. Нужен Microsoft Edge WebView2 Runtime: " + ex.Message;
+            StalzoneStatus.Text = "Не удалось открыть сайт: " + ex.Message;
         }
     }
 
-    private void StalzoneItems_Click(object sender, RoutedEventArgs e)
-    {
-        if (_stalzoneBrowser?.CoreWebView2 is not null) _stalzoneBrowser?.CoreWebView2.Navigate(StalzoneItems);
-    }
+    private void StalzoneItems_Click(object sender, RoutedEventArgs e) =>
+        OpenStalzonePage("https://stalzone.wiki/");
 
-    private void StalzoneBuilds_Click(object sender, RoutedEventArgs e)
-    {
-        if (_stalzoneBrowser?.CoreWebView2 is not null) _stalzoneBrowser?.CoreWebView2.Navigate(StalzoneBuilds);
-    }
+    private void StalzoneBuilds_Click(object sender, RoutedEventArgs e) =>
+        OpenStalzonePage("https://stalzone.wiki/");
 
-    private void StalzoneReload_Click(object sender, RoutedEventArgs e)
-    {
-        if (_stalzoneBrowser?.CoreWebView2 is not null) _stalzoneBrowser?.CoreWebView2.Reload();
-    }
+    private void StalzoneReload_Click(object sender, RoutedEventArgs e) =>
+        OpenStalzonePage("https://stalzone.wiki/");
 
     private void InitializeTrayIcon()
     {
