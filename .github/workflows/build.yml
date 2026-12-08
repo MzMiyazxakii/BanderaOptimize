@@ -17,13 +17,22 @@ jobs:
           dotnet-version: 8.0.x
       - name: Publish self-contained Windows x64
         run: dotnet publish BanderaOptimize.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
-      - name: Package
-        run: Compress-Archive -Path publish\* -DestinationPath BanderaOptimize-win-x64.zip
+      - name: Package portable ZIP
+        run: Compress-Archive -Path publish\\* -DestinationPath BanderaOptimize-win-x64.zip
         shell: pwsh
-      - name: Upload build
+      - name: Build per-user installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\\Inno Setup 6\\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup --no-progress -y }
+          & $iscc installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upload builds
         uses: actions/upload-artifact@v4
         with:
           name: BanderaOptimize-win-x64
-          path: BanderaOptimize-win-x64.zip
+          path: |
+            BanderaOptimize-win-x64.zip
+            installer-output/BanderaOptimize-Setup-x64.exe
           if-no-files-found: error
           retention-days: 30
