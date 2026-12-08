@@ -125,7 +125,7 @@ public partial class MainWindow : Window
 
         _enabled = true;
         GameCombo.IsEnabled = false;
-        ExclusionList.IsEnabled = false;
+        ExclusionList.IsEnabled = false;\n        RefreshProcessesButton.IsEnabled = false;\n        BrowseGameButton.IsEnabled = false;
         ToggleButton.Content = "ВЫКЛЮЧИТЬ ОПТИМИЗАЦИЮ";
         ToggleButton.Background = new SolidColorBrush(Color.FromRgb(190, 55, 75));
         StatusDot.Fill = new SolidColorBrush(Color.FromRgb(52, 211, 153));
@@ -179,7 +179,7 @@ public partial class MainWindow : Window
             ToggleButton.Background = new SolidColorBrush(Color.FromRgb(124, 58, 237));
         }
         if (GameCombo is not null) GameCombo.IsEnabled = true;
-        if (ExclusionList is not null) ExclusionList.IsEnabled = true;
+        if (ExclusionList is not null) ExclusionList.IsEnabled = true;\n        if (RefreshProcessesButton is not null) RefreshProcessesButton.IsEnabled = true;\n        if (BrowseGameButton is not null) BrowseGameButton.IsEnabled = true;
         if (StatusDot is not null)
             StatusDot.Fill = new SolidColorBrush(Color.FromRgb(100, 116, 139));
         if (StatusText is not null)
