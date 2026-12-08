@@ -13,7 +13,7 @@
       <TextBlock Text="Выбери игру или программу" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,5"/>
       <TextBlock Text="Ей будет назначен высокий приоритет CPU. Режим REALTIME не используется, чтобы не блокировать системные процессы." Foreground="#91A0B7" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,14"/>
       <ComboBox x:Name="GameCombo" IsEditable="True" IsTextSearchEnabled="True">
-       <ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" Height="38" VerticalAlignment="Center"><Image Source="{Binding Icon}" Width="27" Height="27" Margin="0,0,10,0" Stretch="Uniform"/><StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding FriendlyName}" Foreground="#EDF2FA" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="{Binding WindowTitle}" Foreground="#8191A8" FontSize="10" MaxWidth="330" TextTrimming="CharacterEllipsis"/></StackPanel></StackPanel></DataTemplate></ComboBox.ItemTemplate>
+       <ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" Height="38" VerticalAlignment="Center"><Image Source="{Binding Icon}" Width="27" Height="27" Margin="0,0,10,0" Stretch="Uniform"/><StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding FriendlyName}" Foreground="#60A5FA" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="{Binding WindowTitle}" Foreground="#8191A8" FontSize="10" MaxWidth="330" TextTrimming="CharacterEllipsis"/></StackPanel></StackPanel></DataTemplate></ComboBox.ItemTemplate>
       </ComboBox>
       <StackPanel Orientation="Horizontal" Margin="0,12,0,0"><Button x:Name="RefreshProcessesButton" Content="ОБНОВИТЬ ПРИЛОЖЕНИЯ" Click="RefreshProcesses_Click" FontSize="10" Margin="0,0,8,0"/><Button x:Name="BrowseGameButton" Content="ВЫБРАТЬ EXE..." Click="BrowseGame_Click" FontSize="10"/></StackPanel>
      </StackPanel>
@@ -65,14 +65,18 @@
     <StackPanel Grid.Column="0">
      <Border Background="#121A27" CornerRadius="16" Padding="20" Margin="0,0,0,14">
       <StackPanel><TextBlock Text="01 / ИГРОВОЕ ПРИЛОЖЕНИЕ" Foreground="#A78BFA" FontSize="11" FontWeight="Bold" Margin="0,0,0,10"/>
-       <ComboBox x:Name="ConnectGameCombo" DisplayMemberPath="DisplayName" Height="38"/>
+       <ComboBox x:Name="ConnectGameCombo" Height="42">
+        <ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" Height="36" VerticalAlignment="Center"><Image Source="{Binding Icon}" Width="25" Height="25" Margin="0,0,9,0" Stretch="Uniform"/><TextBlock Text="{Binding FriendlyName}" Foreground="#60A5FA" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel></DataTemplate></ComboBox.ItemTemplate>
+       </ComboBox>
        <Button Content="ОБНОВИТЬ СПИСОК" Click="RefreshConnectProcesses_Click" HorizontalAlignment="Left" Margin="0,10,0,0"/>
        <TextBlock Text="Поддерживаются Roblox, STALCRAFT и другие приложения Windows. Процесс игры должен быть запущен." Foreground="#91A0B7" FontSize="11" TextWrapping="Wrap" Margin="0,12,0,0"/>
       </StackPanel>
      </Border>
      <Border Background="#121A27" CornerRadius="16" Padding="20">
       <StackPanel><TextBlock Text="02 / ИСКЛЮЧЕНИЯ" Foreground="#A78BFA" FontSize="11" FontWeight="Bold" Margin="0,0,0,10"/>
-       <ListBox x:Name="ConnectExclusionList" Height="250" SelectionMode="Multiple" Background="#0D1420" BorderThickness="0" DisplayMemberPath="DisplayName"/>
+       <ListBox x:Name="ConnectExclusionList" Height="250" SelectionMode="Multiple" Background="#0D1420" BorderThickness="0">
+        <ListBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" Height="34" VerticalAlignment="Center"><Image Source="{Binding Icon}" Width="24" Height="24" Margin="0,0,9,0" Stretch="Uniform"/><TextBlock Text="{Binding FriendlyName}" Foreground="#60A5FA" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel></DataTemplate></ListBox.ItemTemplate>
+       </ListBox>
        <TextBlock Text="Выбранные приложения не будут ограничиваться." Foreground="#91A0B7" FontSize="10" Margin="0,8,0,0"/>
       </StackPanel>
      </Border>
@@ -97,5 +101,23 @@
     <Button x:Name="ConnectToggleButton" Grid.Column="1" Content="ВКЛЮЧИТЬ CONNECT" Click="ToggleConnect_Click" Background="#7C3AED" Padding="24,14"/>
    </Grid>
   </Grid>
- </TabItem></TabControl><Button x:Name="SettingsButton" Content="⚙" Width="38" Height="34" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,30,0" Click="OpenSettings_Click" FontSize="20" Padding="0" Panel.ZIndex="5" ToolTip="Настройки программы"/></Grid>
+ </TabItem>
+ <TabItem Header="НАСТРОЙКИ">
+  <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="22" MaxWidth="760" HorizontalAlignment="Left">
+   <TextBlock Text="НАСТРОЙКИ ПРОГРАММЫ" Foreground="#60A5FA" FontSize="12" FontWeight="Bold" Margin="0,0,0,14"/>
+   <Border Background="#121A27" CornerRadius="14" Padding="18" Margin="0,0,0,22">
+    <StackPanel><CheckBox x:Name="StartupCheck" Content="Запускать вместе с Windows" FontSize="14" FontWeight="SemiBold"/>
+     <TextBlock Text="Bandera Optimize будет запускаться автоматически после входа в Windows." Foreground="#91A0B7" FontSize="11" TextWrapping="Wrap" Margin="0,7,0,0"/>
+    </StackPanel>
+   </Border>
+   <TextBlock Text="ИГРОВЫЕ НАСТРОЙКИ" Foreground="#60A5FA" FontSize="12" FontWeight="Bold" Margin="0,0,0,14"/>
+   <Border Background="#121A27" CornerRadius="14" Padding="18">
+    <StackPanel><CheckBox x:Name="CrosshairCheck" Content="Дешевый прицел" FontSize="14" FontWeight="SemiBold"/>
+     <TextBlock Text="Небольшая красная точка по центру экрана." Foreground="#91A0B7" FontSize="11" TextWrapping="Wrap" Margin="0,7,0,0"/>
+    </StackPanel>
+   </Border>
+   <Button Content="СОХРАНИТЬ НАСТРОЙКИ" Click="SaveInlineSettings_Click" HorizontalAlignment="Left" Margin="0,18,0,0" Padding="22,12"/>
+   <TextBlock x:Name="SettingsSaveStatus" Foreground="#91A0B7" FontSize="11" Margin="0,10,0,0"/>
+  </StackPanel></ScrollViewer>
+ </TabItem></TabControl></Grid>
 </Window>
