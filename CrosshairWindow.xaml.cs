@@ -29,7 +29,7 @@ public partial class CrosshairWindow : Window
 
     private void ApplyOverlay()
     {
-        var screen = Screen.FromPoint(Forms.Cursor.Position).Bounds;
+        var screen = Screen.FromPoint(System.Windows.Forms.Cursor.Position).Bounds;
         Left = screen.Left + (screen.Width - Width) / 2 + _offsetX;
         Top = screen.Top + (screen.Height - Height) / 2 + _offsetY;
 
