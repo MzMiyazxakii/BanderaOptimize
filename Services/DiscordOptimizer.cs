@@ -5,11 +5,10 @@ namespace BanderaOptimize.Services;
 
 public sealed class DiscordOptimizer
 {
-    private readonly Dictionary<int, ProcessPriorityClass> _saved = new();
-    private static readonly string[] DiscordNames = ["Discord", "DiscordCanary", "DiscordPTB", "Update"];
+    private readonly Dictionary<int, DiscordSnapshot> _saved = new();
+    private static readonly string[] DiscordNames = ["Discord", "DiscordCanary", "DiscordPTB"];
 
-    // Percentage is an intensity preset, not a false promise of a hard CPU quota.
-    // Discord's renderer/GPU/video capture are too interdependent for safe arbitrary CPU caps.
+    // This is an optimization-strength preset, not a literal CPU percentage cap.
     public int Apply(int intensity)
     {
         if (intensity <= 0) { Restore(); return 0; }
@@ -19,15 +18,15 @@ public sealed class DiscordOptimizer
             try
             {
                 if (!DiscordNames.Contains(p.ProcessName, StringComparer.OrdinalIgnoreCase)) continue;
-                if (!_saved.ContainsKey(p.Id)) _saved[p.Id] = p.PriorityClass;
+                if (!_saved.ContainsKey(p.Id))
+                    _saved[p.Id] = new DiscordSnapshot(p.PriorityClass, ReadEcoQos(p.Id));
                 p.PriorityClass = intensity switch
                 {
-                    25 => ProcessPriorityClass.Idle,
-                    50 => ProcessPriorityClass.BelowNormal,
-                    75 => ProcessPriorityClass.BelowNormal,
-                    _ => ProcessPriorityClass.Normal
+                    25 => ProcessPriorityClass.Normal,
+                    50 or 75 => ProcessPriorityClass.BelowNormal,
+                    _ => ProcessPriorityClass.Idle
                 };
-                SetEcoQos(p.Id, intensity < 100);
+                SetEcoQos(p.Id, intensity >= 50);
                 count++;
             }
             catch { }
@@ -40,10 +39,28 @@ public sealed class DiscordOptimizer
     {
         foreach (var item in _saved.ToArray())
         {
-            try { using var p = Process.GetProcessById(item.Key); if (!p.HasExited) { p.PriorityClass = item.Value; SetEcoQos(item.Key, false); } }
+            try
+            {
+                using var p = Process.GetProcessById(item.Key);
+                if (p.HasExited) continue;
+                p.PriorityClass = item.Value.Priority;
+                if (item.Value.EcoQos is bool eco) SetEcoQos(item.Key, eco);
+            }
             catch { }
         }
         _saved.Clear();
+    }
+
+    private static bool? ReadEcoQos(int pid)
+    {
+        var h = OpenProcess(0x1000, false, pid);
+        if (h == IntPtr.Zero) return null;
+        try
+        {
+            var s = new POWER_THROTTLING_STATE { Version = 1 };
+            return GetProcessInformation(h, 4, ref s, (uint)Marshal.SizeOf<POWER_THROTTLING_STATE>()) ? (s.StateMask & 1) != 0 : null;
+        }
+        finally { CloseHandle(h); }
     }
 
     private static void SetEcoQos(int pid, bool enabled)
@@ -57,8 +74,11 @@ public sealed class DiscordOptimizer
         }
         finally { CloseHandle(h); }
     }
+
+    private readonly record struct DiscordSnapshot(ProcessPriorityClass Priority, bool? EcoQos);
     [StructLayout(LayoutKind.Sequential)] private struct POWER_THROTTLING_STATE { public uint Version, ControlMask, StateMask; }
     [DllImport("kernel32.dll", SetLastError=true)] private static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
     [DllImport("kernel32.dll", SetLastError=true)] private static extern bool CloseHandle(IntPtr handle);
     [DllImport("kernel32.dll", SetLastError=true)] private static extern bool SetProcessInformation(IntPtr process, int infoClass, ref POWER_THROTTLING_STATE info, uint size);
+    [DllImport("kernel32.dll", SetLastError=true)] private static extern bool GetProcessInformation(IntPtr process, int infoClass, ref POWER_THROTTLING_STATE info, uint size);
 }
