@@ -7,6 +7,8 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using BanderaOptimize.Models;
 using BanderaOptimize.Services;
+using BanderaOptimize.Models;
+using Forms = System.Windows.Forms;
 
 namespace BanderaOptimize;
 
@@ -20,6 +22,11 @@ public partial class MainWindow : Window
     private int _discordIntensity = 50;
     private bool _enabled;
     private bool _closing;
+    private bool _allowExit;
+    private readonly AppSettings _appSettings = AppSettingsStore.Load();
+    private readonly MouseRemapper _mouseRemapper = new();
+    private Forms.NotifyIcon? _trayIcon;
+    private CrosshairWindow? _crosshairWindow;
 
     public MainWindow()
     {
@@ -27,7 +34,96 @@ public partial class MainWindow : Window
         UpdateDiscordPreset();
         RefreshProcesses();
         _timer.Tick += (_, _) => ApplyPass();
-        Closing += (_, _) => StopAndRestore();
+        InitializeTrayIcon();
+        ApplyGameSettings();
+        Closing += MainWindow_Closing;
+    }
+
+
+    private void InitializeTrayIcon()
+    {
+        var iconPath = Environment.ProcessPath;
+        var tray = new Forms.NotifyIcon
+        {
+            Text = "Bandera Optimize",
+            Icon = !string.IsNullOrWhiteSpace(iconPath) ? System.Drawing.Icon.ExtractAssociatedIcon(iconPath) : System.Drawing.SystemIcons.Application,
+            Visible = true
+        };
+        var menu = new Forms.ContextMenuStrip();
+        menu.Items.Add("Открыть", null, (_, _) => ShowFromTray());
+        menu.Items.Add("Выход", null, (_, _) => ExitApplication());
+        tray.ContextMenuStrip = menu;
+        tray.DoubleClick += (_, _) => ShowFromTray();
+        _trayIcon = tray;
+    }
+
+    private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (!_allowExit)
+        {
+            e.Cancel = true;
+            Hide();
+            _trayIcon?.ShowBalloonTip(1500, "Bandera Optimize", "Программа продолжает работать в системном трее.", Forms.ToolTipIcon.Info);
+            return;
+        }
+        StopAndRestore();
+        _mouseRemapper.Dispose();
+        _crosshairWindow?.Close();
+        if (_trayIcon is not null) { _trayIcon.Visible = false; _trayIcon.Dispose(); _trayIcon = null; }
+    }
+
+    private void ShowFromTray()
+    {
+        Show();
+        WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    private void ExitApplication()
+    {
+        _allowExit = true;
+        Close();
+        System.Windows.Application.Current.Shutdown();
+    }
+
+    private void OpenSettings_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SettingsWindow(_appSettings) { Owner = this };
+        if (dialog.ShowDialog() == true)
+        {
+            try
+            {
+                StartupManager.SetEnabled(_appSettings.StartWithWindows);
+                AppSettingsStore.Save(_appSettings);
+                ApplyGameSettings();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Не удалось применить настройку: " + ex.Message,
+                    "Настройки", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+    }
+
+    private void ApplyGameSettings()
+    {
+        if (_appSettings.AutoAim) _mouseRemapper.Enable();
+        else _mouseRemapper.Disable();
+
+        if (_appSettings.CheapCrosshair)
+        {
+            if (_crosshairWindow is null)
+            {
+                _crosshairWindow = new CrosshairWindow();
+                _crosshairWindow.Show();
+            }
+            else if (!_crosshairWindow.IsVisible) _crosshairWindow.Show();
+        }
+        else
+        {
+            _crosshairWindow?.Close();
+            _crosshairWindow = null;
+        }
     }
 
     private void RefreshProcesses_Click(object sender, RoutedEventArgs e) => RefreshProcesses();
