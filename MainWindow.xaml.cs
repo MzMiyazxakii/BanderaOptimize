@@ -14,6 +14,8 @@ public partial class MainWindow : Window
 {
     private readonly ProcessOptimizer _optimizer = new();
     private readonly DiscordOptimizer _discord = new();
+    private readonly ConnectOptimizer _connect = new();
+    private bool _connectEnabled;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
     private int _discordIntensity = 50;
     private bool _enabled;
@@ -100,6 +102,8 @@ public partial class MainWindow : Window
 
         GameCombo.ItemsSource = entries;
         ExclusionList.ItemsSource = entries;
+        ConnectGameCombo.ItemsSource = entries;
+        ConnectExclusionList.ItemsSource = entries;
 
         var selected = entries.FirstOrDefault(x =>
             x.Name.Equals(currentGame, StringComparison.OrdinalIgnoreCase));
@@ -209,12 +213,149 @@ public partial class MainWindow : Window
         }
     }
 
+
+    private void RefreshConnectProcesses_Click(object sender, RoutedEventArgs e) => RefreshProcesses();
+
+    private void ToggleConnect_Click(object sender, RoutedEventArgs e)
+    {
+        if (_connectEnabled)
+        {
+            _connect.Restore();
+            _connectEnabled = false;
+            ConnectStatus.Text = "CONNECT выключен — QoS-политики удалены";
+            ConnectToggleButton.Content = "ВКЛЮЧИТЬ CONNECT";
+            ConnectToggleButton.Background = new SolidColorBrush(Color.FromRgb(124, 58, 237));
+            return;
+        }
+
+        if (ConnectGameCombo.SelectedItem is not ProcessEntry game)
+        {
+            MessageBox.Show("Выбери запущенную игру из списка.", "CONNECT",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        try
+        {
+            using var gameProcess = Process.GetProcessById(game.Id);
+            var gamePath = gameProcess.MainModule?.FileName;
+            if (string.IsNullOrWhiteSpace(gamePath))
+                throw new InvalidOperationException("Не удалось определить EXE игры.");
+
+            var excluded = ConnectExclusionList.SelectedItems.Cast<ProcessEntry>()
+                .Select(x => x.Id).ToHashSet();
+            var background = new List<string>();
+            foreach (var entry in (ConnectGameCombo.ItemsSource as IEnumerable<ProcessEntry>) ?? [])
+            {
+                if (entry.Id == game.Id || excluded.Contains(entry.Id)) continue;
+                try
+                {
+                    using var p = Process.GetProcessById(entry.Id);
+                    var path = p.MainModule?.FileName;
+                    if (!string.IsNullOrWhiteSpace(path)) background.Add(path);
+                }
+                catch { }
+            }
+
+            _connect.Apply(gamePath, background);
+            _connectEnabled = true;
+            ConnectStatus.Text = $"Активно: {game.FriendlyName} · DSCP 46 · фоновые приложения ограничены";
+            ConnectToggleButton.Content = "ВЫКЛЮЧИТЬ CONNECT";
+            ConnectToggleButton.Background = new SolidColorBrush(Color.FromRgb(190, 55, 75));
+            ConnectDiagnostics.Text = "QoS-политики применены. Проверка IP-узлов доступна отдельно. Реальный игровой ping зависит также от сервера и маршрута провайдера.";
+        }
+        catch (Exception ex)
+        {
+            _connect.Restore();
+            MessageBox.Show(ex.Message, "CONNECT", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void ScanConnectRoute_Click(object sender, RoutedEventArgs e)
+    {
+        if (ConnectGameCombo.SelectedItem is not ProcessEntry game)
+        {
+            ConnectDiagnostics.Text = "Сначала выбери запущенную игру.";
+            return;
+        }
+
+        try
+        {
+            var endpoints = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using var netstat = Process.Start(new ProcessStartInfo
+            {
+                FileName = "netstat.exe", Arguments = "-n",
+                UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardOutput = true
+            })!;
+            var output = netstat.StandardOutput.ReadToEnd();
+            netstat.WaitForExit();
+            using var target = Process.GetProcessById(game.Id);
+            var pid = target.Id.ToString();
+            // netstat -ano includes PID; collect established TCP endpoints owned by the selected process.
+            using var detailed = Process.Start(new ProcessStartInfo
+            {
+                FileName = "netstat.exe", Arguments = "-ano",
+                UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardOutput = true
+            })!;
+            var lines = detailed.StandardOutput.ReadToEnd().Split('\n');
+            detailed.WaitForExit();
+            foreach (var line in lines)
+            {
+                var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length < 5 || parts[^1] != pid) continue;
+                var remote = parts.Length >= 5 ? parts[^2] : "";
+                if (remote.StartsWith("[") && remote.Contains("]"))
+                    remote = remote[1..remote.IndexOf(']')];
+                else if (remote.Count(ch => ch == ':') == 1)
+                    remote = remote[..remote.LastIndexOf(':')];
+                if (System.Net.IPAddress.TryParse(remote, out var ip) &&
+                    !System.Net.IPAddress.IsLoopback(ip) &&
+                    !ip.ToString().StartsWith("0.") &&
+                    !ip.IsIPv6LinkLocal)
+                    endpoints.Add(ip.ToString());
+            }
+
+            if (endpoints.Count == 0)
+            {
+                ConnectDiagnostics.Text = "Не найдены удалённые TCP-узлы этого процесса. Игра может использовать UDP — его удалённые адреса Windows netstat обычно не показывает. Подключись к матчу и повтори проверку.";
+                return;
+            }
+
+            var results = new List<(string Ip, string Ping)>();
+            foreach (var ip in endpoints.Take(8))
+            {
+                try
+                {
+                    using var ping = Process.Start(new ProcessStartInfo
+                    {
+                        FileName = "ping.exe", Arguments = $"-n 2 -w 900 {ip}",
+                        UseShellExecute = false, CreateNoWindow = true,
+                        RedirectStandardOutput = true
+                    })!;
+                    var text = ping.StandardOutput.ReadToEnd();
+                    ping.WaitForExit();
+                    var match = System.Text.RegularExpressions.Regex.Match(text, @"Average = ([0-9]+)ms|Среднее = ([0-9]+)мс");
+                    results.Add((ip, match.Success ? (match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value) + " ms" : "ICMP без ответа"));
+                }
+                catch { results.Add((ip, "ошибка проверки")); }
+            }
+            ConnectDiagnostics.Text = "Найденные TCP-узлы (ICMP — не игровой ping):\n" +
+                string.Join("\n", results.Select(x => $"{x.Ip}  —  {x.Ping}")) +
+                "\n\nRoblox и часть игровых клиентов используют UDP; для них список может быть неполным.";
+        }
+        catch (Exception ex) { ConnectDiagnostics.Text = "Ошибка диагностики: " + ex.Message; }
+    }
+
     private void StopAndRestore()
     {
         if (_closing) return;
         _closing = true;
         _timer.Stop();
         _optimizer.Restore();
+        _connect.Restore();
+        _connectEnabled = false;
         _discord.Restore();
         _enabled = false;
 
