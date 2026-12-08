@@ -72,17 +72,17 @@ public partial class MainWindow : Window
 
     private void StalzoneItems_Click(object sender, RoutedEventArgs e)
     {
-        if (_stalzoneBrowser?.CoreWebView2 is not null) StalzoneBrowser.CoreWebView2.Navigate(StalzoneItems);
+        if (_stalzoneBrowser?.CoreWebView2 is not null) _stalzoneBrowser?.CoreWebView2.Navigate(StalzoneItems);
     }
 
     private void StalzoneBuilds_Click(object sender, RoutedEventArgs e)
     {
-        if (StalzoneBrowser.CoreWebView2 is not null) StalzoneBrowser.CoreWebView2.Navigate(StalzoneBuilds);
+        if (_stalzoneBrowser?.CoreWebView2 is not null) _stalzoneBrowser?.CoreWebView2.Navigate(StalzoneBuilds);
     }
 
     private void StalzoneReload_Click(object sender, RoutedEventArgs e)
     {
-        if (StalzoneBrowser.CoreWebView2 is not null) StalzoneBrowser.CoreWebView2.Reload();
+        if (_stalzoneBrowser?.CoreWebView2 is not null) _stalzoneBrowser?.CoreWebView2.Reload();
     }
 
     private void InitializeTrayIcon()
