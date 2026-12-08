@@ -59,15 +59,44 @@ public partial class MainWindow : Window
         {
             try
             {
-                if (p.Id == Environment.ProcessId) continue;
-                entries.Add(new ProcessEntry { Id = p.Id, Name = p.ProcessName });
+                if (p.Id == Environment.ProcessId ||
+                    p.MainWindowHandle == IntPtr.Zero ||
+                    string.IsNullOrWhiteSpace(p.MainWindowTitle))
+                    continue;
+
+                string? executablePath = null;
+                try { executablePath = p.MainModule?.FileName; } catch { }
+
+                var description = string.Empty;
+                if (!string.IsNullOrWhiteSpace(executablePath))
+                {
+                    try
+                    {
+                        var version = FileVersionInfo.GetVersionInfo(executablePath);
+                        description = version.FileDescription ?? version.ProductName ?? string.Empty;
+                    }
+                    catch { }
+                }
+
+                entries.Add(new ProcessEntry
+                {
+                    Id = p.Id,
+                    Name = p.ProcessName,
+                    FriendlyName = string.IsNullOrWhiteSpace(description) ? p.ProcessName : description,
+                    WindowTitle = p.MainWindowTitle,
+                    Icon = ProcessIconProvider.GetIcon(executablePath)
+                });
             }
             catch { }
             finally { p.Dispose(); }
         }
 
-        entries = entries.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(x => x.Id).ToList();
+        entries = entries
+            .GroupBy(x => x.Id)
+            .Select(x => x.First())
+            .OrderBy(x => x.FriendlyName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(x => x.Id)
+            .ToList();
 
         GameCombo.ItemsSource = entries;
         ExclusionList.ItemsSource = entries;
@@ -75,14 +104,9 @@ public partial class MainWindow : Window
         var selected = entries.FirstOrDefault(x =>
             x.Name.Equals(currentGame, StringComparison.OrdinalIgnoreCase));
         if (selected is not null)
-        {
             GameCombo.SelectedItem = selected;
-        }
         else if (string.IsNullOrWhiteSpace(currentGame))
-        {
-            GameCombo.SelectedItem = entries.FirstOrDefault(x =>
-                x.Name.Contains("javaw", StringComparison.OrdinalIgnoreCase));
-        }
+            GameCombo.SelectedIndex = -1;
         else
         {
             GameCombo.SelectedIndex = -1;
@@ -93,7 +117,7 @@ public partial class MainWindow : Window
             if (currentExcluded.Contains(entry.Name))
                 ExclusionList.SelectedItems.Add(entry);
 
-        ActivityText.Text = $"Найдено процессов: {entries.Count}";
+        ActivityText.Text = $"Активных приложений: {entries.Count}";
     }
 
     private void DiscordPreset_Click(object sender, RoutedEventArgs e)
@@ -138,7 +162,7 @@ public partial class MainWindow : Window
         var gameName = GetGameName();
         if (string.IsNullOrWhiteSpace(gameName))
         {
-            MessageBox.Show("Выбери игру из списка или укажи её EXE-файл.",
+            MessageBox.Show("Выбери активное приложение из списка или укажи его EXE-файл.",
                 "Bandera Optimize", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
