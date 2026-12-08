@@ -26,7 +26,7 @@ public sealed class DiscordOptimizer
                     50 or 75 => ProcessPriorityClass.BelowNormal,
                     _ => ProcessPriorityClass.Idle
                 };
-                if (intensity >= 75) p.PriorityBoostEnabled = false;
+                p.PriorityBoostEnabled = intensity >= 75 ? false : _saved[p.Id].PriorityBoostEnabled;
                 count++;
             }
             catch { }
