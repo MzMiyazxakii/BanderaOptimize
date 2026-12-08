@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     private Forms.NotifyIcon? _trayIcon;
     private CrosshairWindow? _crosshairWindow;
     private bool _stalzoneInitialized;
+    private Microsoft.Web.WebView2.Wpf.WebView2? _stalzoneBrowser;
     private const string StalzoneHome = "https://stalzone.wiki/";
     private const string StalzoneItems = "https://stalzone.wiki/items";
     private const string StalzoneBuilds = "https://stalzone.wiki/builds-calculator";
@@ -55,10 +56,12 @@ public partial class MainWindow : Window
         try
         {
             StalzoneStatus.Text = "Загрузка STALZONE Wiki…";
-            await StalzoneBrowser.EnsureCoreWebView2Async();
-            StalzoneBrowser.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
-            StalzoneBrowser.CoreWebView2.Settings.IsStatusBarEnabled = false;
-            StalzoneBrowser.CoreWebView2.Navigate(StalzoneHome);
+            _stalzoneBrowser = new Microsoft.Web.WebView2.Wpf.WebView2();
+            StalzoneBrowserHost.Children.Add(_stalzoneBrowser);
+            await _stalzoneBrowser.EnsureCoreWebView2Async();
+            _stalzoneBrowser.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
+            _stalzoneBrowser.CoreWebView2.Settings.IsStatusBarEnabled = false;
+            _stalzoneBrowser.CoreWebView2.Navigate(StalzoneHome);
             StalzoneStatus.Text = "Поиск предметов и калькуляторы доступны с официального сайта.";
         }
         catch (Exception ex)
@@ -69,7 +72,7 @@ public partial class MainWindow : Window
 
     private void StalzoneItems_Click(object sender, RoutedEventArgs e)
     {
-        if (StalzoneBrowser.CoreWebView2 is not null) StalzoneBrowser.CoreWebView2.Navigate(StalzoneItems);
+        if (_stalzoneBrowser?.CoreWebView2 is not null) StalzoneBrowser.CoreWebView2.Navigate(StalzoneItems);
     }
 
     private void StalzoneBuilds_Click(object sender, RoutedEventArgs e)
