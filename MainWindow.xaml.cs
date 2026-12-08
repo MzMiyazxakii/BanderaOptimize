@@ -49,11 +49,10 @@ public partial class MainWindow : Window
         try
         {
             Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-            StalzoneStatus.Text = "STALZONE Wiki открыта в браузере.";
         }
         catch (Exception ex)
         {
-            StalzoneStatus.Text = "Не удалось открыть сайт: " + ex.Message;
+            MessageBox.Show("Не удалось открыть сайт: " + ex.Message, "STALZONE", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
