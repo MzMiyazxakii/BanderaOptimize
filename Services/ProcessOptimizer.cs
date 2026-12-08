@@ -5,60 +5,48 @@ namespace BanderaOptimize.Services;
 
 public sealed class ProcessOptimizer : IDisposable
 {
-    private const uint PROCESS_SET_INFORMATION = 0x0200;
-    private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
-    private const uint PROCESS_MODE_BACKGROUND_BEGIN = 0x00100000;
+    private const uint SetInformation = 0x0200, QueryLimitedInformation = 0x1000;
     private const int ProcessPowerThrottling = 4;
-    private const uint PROCESS_POWER_THROTTLING_CURRENT_VERSION = 1;
-    private const uint PROCESS_POWER_THROTTLING_EXECUTION_SPEED = 0x1;
-    private const uint PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION = 0x4;
+    private const uint ExecutionSpeed = 0x1;
     private readonly Dictionary<int, ProcessSnapshot> _original = new();
-    private readonly HashSet<int> _managed = new();
     private readonly HashSet<string> _protected = new(StringComparer.OrdinalIgnoreCase)
     {
         "System","Registry","smss","csrss","wininit","services","lsass","winlogon","svchost",
         "fontdrvhost","dwm","explorer","audiodg","spoolsv","sihost","RuntimeBroker",
         "SearchHost","StartMenuExperienceHost","ShellExperienceHost","SecurityHealthService",
         "MsMpEng","NisSrv","WmiPrvSE","WUDFHost","dasHost","BthServ","ctfmon","taskhostw",
-        "conhost","Idle"
+        "conhost","Idle","taskmgr"
     };
 
-    public int Apply(string gameName, IEnumerable<string> excludedNames, string discordName, bool discordEnabled)
+    public int Apply(string gameName, IEnumerable<string> excludedNames)
     {
         if (string.IsNullOrWhiteSpace(gameName)) return 0;
-        var excluded = new HashSet<string>(excludedNames, StringComparer.OrdinalIgnoreCase);
-        excluded.Add(gameName);
-        var changed = 0;
-        foreach (var process in Process.GetProcesses())
+        var excluded = new HashSet<string>(excludedNames, StringComparer.OrdinalIgnoreCase) { gameName, "BanderaOptimize" };
+        var boosted = 0;
+        foreach (var p in Process.GetProcesses())
         {
             try
             {
-                var name = process.ProcessName;
-                if (_protected.Contains(name) || name.Equals("BanderaOptimize", StringComparison.OrdinalIgnoreCase)) continue;
-                if (name.Equals(discordName, StringComparison.OrdinalIgnoreCase) && !discordEnabled) continue;
-                if (excluded.Contains(name)) continue;
+                var name = p.ProcessName;
+                if (_protected.Contains(name) || excluded.Contains(name)) continue;
+                Remember(p);
                 if (name.Equals(gameName, StringComparison.OrdinalIgnoreCase))
                 {
-                    Remember(process);
-                    if (process.PriorityClass != ProcessPriorityClass.High)
-                        process.PriorityClass = ProcessPriorityClass.High;
-                    SetEcoQos(process.Id, false);
-                    _managed.Add(process.Id);
-                    changed++;
+                    if (p.PriorityClass != ProcessPriorityClass.High) p.PriorityClass = ProcessPriorityClass.High;
+                    SetEcoQos(p.Id, false);
+                    boosted++;
                 }
                 else
                 {
-                    Remember(process);
-                    if (process.PriorityClass > ProcessPriorityClass.BelowNormal)
-                        process.PriorityClass = ProcessPriorityClass.BelowNormal;
-                    SetEcoQos(process.Id, true);
-                    _managed.Add(process.Id);
+                    if ((int)p.PriorityClass > (int)ProcessPriorityClass.BelowNormal)
+                        p.PriorityClass = ProcessPriorityClass.BelowNormal;
+                    SetEcoQos(p.Id, true);
                 }
             }
             catch { }
-            finally { process.Dispose(); }
+            finally { p.Dispose(); }
         }
-        return changed;
+        return boosted;
     }
 
     public void Restore()
@@ -68,46 +56,51 @@ public sealed class ProcessOptimizer : IDisposable
             try
             {
                 using var p = Process.GetProcessById(pair.Key);
-                if (!p.HasExited)
-                {
-                    p.PriorityClass = pair.Value.Priority;
-                    SetEcoQos(pair.Key, pair.Value.EcoQos);
-                }
+                if (p.HasExited) continue;
+                p.PriorityClass = pair.Value.Priority;
+                if (pair.Value.EcoQos is bool eco) SetEcoQos(pair.Key, eco);
             }
             catch { }
         }
         _original.Clear();
-        _managed.Clear();
     }
 
     private void Remember(Process p)
     {
         if (_original.ContainsKey(p.Id)) return;
-        try { _original[p.Id] = new ProcessSnapshot(p.PriorityClass, false); } catch { }
+        try { _original[p.Id] = new ProcessSnapshot(p.PriorityClass, ReadEcoQos(p.Id)); } catch { }
+    }
+
+    private static bool? ReadEcoQos(int pid)
+    {
+        var h = OpenProcess(QueryLimitedInformation, false, pid);
+        if (h == IntPtr.Zero) return null;
+        try
+        {
+            var s = new POWER_THROTTLING_STATE { Version = 1 };
+            return GetProcessInformation(h, ProcessPowerThrottling, ref s, (uint)Marshal.SizeOf<POWER_THROTTLING_STATE>())
+                ? (s.StateMask & ExecutionSpeed) != 0 : null;
+        }
+        finally { CloseHandle(h); }
     }
 
     private static void SetEcoQos(int pid, bool enabled)
     {
-        IntPtr h = OpenProcess(PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+        var h = OpenProcess(SetInformation | QueryLimitedInformation, false, pid);
         if (h == IntPtr.Zero) return;
         try
         {
-            var state = new POWER_THROTTLING_STATE
-            {
-                Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION,
-                ControlMask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
-                StateMask = enabled ? PROCESS_POWER_THROTTLING_EXECUTION_SPEED : 0
-            };
-            SetProcessInformation(h, ProcessPowerThrottling, ref state, (uint)Marshal.SizeOf<POWER_THROTTLING_STATE>());
+            var s = new POWER_THROTTLING_STATE { Version = 1, ControlMask = ExecutionSpeed, StateMask = enabled ? ExecutionSpeed : 0 };
+            SetProcessInformation(h, ProcessPowerThrottling, ref s, (uint)Marshal.SizeOf<POWER_THROTTLING_STATE>());
         }
         finally { CloseHandle(h); }
     }
 
     public void Dispose() => Restore();
-    private readonly record struct ProcessSnapshot(ProcessPriorityClass Priority, bool EcoQos);
-    [StructLayout(LayoutKind.Sequential)]
-    private struct POWER_THROTTLING_STATE { public uint Version; public uint ControlMask; public uint StateMask; }
+    private readonly record struct ProcessSnapshot(ProcessPriorityClass Priority, bool? EcoQos);
+    [StructLayout(LayoutKind.Sequential)] private struct POWER_THROTTLING_STATE { public uint Version, ControlMask, StateMask; }
     [DllImport("kernel32.dll", SetLastError=true)] private static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
     [DllImport("kernel32.dll", SetLastError=true)] private static extern bool CloseHandle(IntPtr handle);
     [DllImport("kernel32.dll", SetLastError=true)] private static extern bool SetProcessInformation(IntPtr process, int infoClass, ref POWER_THROTTLING_STATE info, uint size);
+    [DllImport("kernel32.dll", SetLastError=true)] private static extern bool GetProcessInformation(IntPtr process, int infoClass, ref POWER_THROTTLING_STATE info, uint size);
 }
