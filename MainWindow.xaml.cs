@@ -7,7 +7,6 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using BanderaOptimize.Models;
 using BanderaOptimize.Services;
-using BanderaOptimize.Models;
 using Forms = System.Windows.Forms;
 
 namespace BanderaOptimize;
