@@ -1,5 +1,5 @@
 #define MyAppName "Bandera Optimize"
-#define MyAppVersion "0.1.3"
+#define MyAppVersion "0.1.4"
 #define MyAppExeName "BanderaOptimize.exe"
 
 [Setup]
