@@ -28,16 +28,17 @@ public sealed class ProcessOptimizer : IDisposable
             try
             {
                 var name = p.ProcessName;
-                if (_protected.Contains(name) || excluded.Contains(name)) continue;
-                Remember(p);
+                if (_protected.Contains(name)) continue;
                 if (name.Equals(gameName, StringComparison.OrdinalIgnoreCase))
                 {
+                    Remember(p);
                     if (p.PriorityClass != ProcessPriorityClass.High) p.PriorityClass = ProcessPriorityClass.High;
                     SetEcoQos(p.Id, false);
                     boosted++;
                 }
-                else
+                else if (!excluded.Contains(name))
                 {
+                    Remember(p);
                     if ((int)p.PriorityClass > (int)ProcessPriorityClass.BelowNormal)
                         p.PriorityClass = ProcessPriorityClass.BelowNormal;
                     SetEcoQos(p.Id, true);
