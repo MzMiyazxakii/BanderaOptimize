@@ -47,7 +47,7 @@ public partial class MainWindow : Window
         GameCombo.ItemsSource = entries;
         ExclusionList.ItemsSource = entries;
         var selected = entries.FirstOrDefault(x => x.Name.Equals(currentGame, StringComparison.OrdinalIgnoreCase));
-        GameCombo.SelectedItem = selected ?? entries.FirstOrDefault(x => x.Name.Contains("javaw", StringComparison.OrdinalIgnoreCase)) ?? entries.FirstOrDefault();
+        GameCombo.SelectedItem = selected ?? entries.FirstOrDefault(x => x.Name.Contains("javaw", StringComparison.OrdinalIgnoreCase));
         foreach (var entry in entries)
             if (currentExcluded.Contains(entry.Name)) ExclusionList.SelectedItems.Add(entry);
         ActivityText.Text = $"Найдено процессов: {entries.Count}";
@@ -63,7 +63,7 @@ public partial class MainWindow : Window
             0 => "Discord не оптимизируется. Его приоритет и режим энергосбережения не меняются.",
             25 => "Лёгкий режим: приоритет Normal, без EcoQoS. Минимальное вмешательство.",
             50 => "Сбалансированный режим: Below Normal + EcoQoS для снижения фоновой активности.",
-            75 => "Усиленный режим: Below Normal + EcoQoS. Возможны задержки интерфейса и демонстрации.",
+            75 => "Усиленный режим: Below Normal и отключение динамического повышения приоритета. Возможны задержки.",
             _ => "Максимальный режим: Idle + EcoQoS. Не рекомендуется во время звонков, видео и демонстрации экрана."
         };
     }
