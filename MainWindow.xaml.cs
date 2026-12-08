@@ -23,7 +23,6 @@ public partial class MainWindow : Window
     private bool _closing;
     private bool _allowExit;
     private readonly AppSettings _appSettings = AppSettingsStore.Load();
-    private readonly MouseRemapper _mouseRemapper = new();
     private Forms.NotifyIcon? _trayIcon;
     private CrosshairWindow? _crosshairWindow;
 
@@ -66,7 +65,6 @@ public partial class MainWindow : Window
             return;
         }
         StopAndRestore();
-        _mouseRemapper.Dispose();
         _crosshairWindow?.Close();
         if (_trayIcon is not null) { _trayIcon.Visible = false; _trayIcon.Dispose(); _trayIcon = null; }
     }
@@ -106,9 +104,6 @@ public partial class MainWindow : Window
 
     private void ApplyGameSettings()
     {
-        if (_appSettings.AutoAim) _mouseRemapper.Enable();
-        else _mouseRemapper.Disable();
-
         if (_appSettings.CheapCrosshair)
         {
             if (_crosshairWindow is null)
