@@ -5,7 +5,7 @@
         Background="Transparent" ShowInTaskbar="False" Topmost="True"
         WindowStartupLocation="Manual" ResizeMode="NoResize" ShowActivated="False">
     <Grid IsHitTestVisible="False">
-        <Ellipse Width="8" Height="8" Fill="#FFFF3030" Stroke="#CCFFFFFF" StrokeThickness="0.6"
+        <Ellipse x:Name="CrosshairDot" Width="8" Height="8" Fill="#FFFF3030" Stroke="#CCFFFFFF" StrokeThickness="0.6"
                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
     </Grid>
 </Window>
