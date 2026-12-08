@@ -75,7 +75,8 @@ public sealed class ProcessOptimizer : IDisposable
                 using var p = Process.GetProcessById(pair.Key);
                 if (p.HasExited) continue;
                 p.PriorityClass = pair.Value.Priority;
-                if (pair.Value.EcoQos is bool eco) SetEcoQos(pair.Key, eco);
+                if (pair.Value.PowerState is PowerState state)
+                    SetPowerState(pair.Key, state.ControlMask, state.StateMask);
             }
             catch { }
         }
@@ -86,11 +87,11 @@ public sealed class ProcessOptimizer : IDisposable
     private void Remember(Process p)
     {
         if (_original.ContainsKey(p.Id)) return;
-        try { _original[p.Id] = new ProcessSnapshot(p.PriorityClass, ReadEcoQos(p.Id)); }
+        try { _original[p.Id] = new ProcessSnapshot(p.PriorityClass, ReadPowerState(p.Id)); }
         catch { }
     }
 
-    private static bool? ReadEcoQos(int pid)
+    private static PowerState? ReadPowerState(int pid)
     {
         var h = OpenProcess(QueryLimitedInformation, false, pid);
         if (h == IntPtr.Zero) return null;
@@ -99,12 +100,15 @@ public sealed class ProcessOptimizer : IDisposable
             var s = new POWER_THROTTLING_STATE { Version = 1 };
             return GetProcessInformation(h, ProcessPowerThrottling, ref s,
                 (uint)Marshal.SizeOf<POWER_THROTTLING_STATE>())
-                ? (s.StateMask & ExecutionSpeed) != 0 : null;
+                ? new PowerState(s.ControlMask, s.StateMask) : null;
         }
         finally { CloseHandle(h); }
     }
 
-    private static void SetEcoQos(int pid, bool enabled)
+    private static void SetEcoQos(int pid, bool enabled) =>
+        SetPowerState(pid, ExecutionSpeed, enabled ? ExecutionSpeed : 0);
+
+    private static void SetPowerState(int pid, uint controlMask, uint stateMask)
     {
         var h = OpenProcess(SetInformation | QueryLimitedInformation, false, pid);
         if (h == IntPtr.Zero) return;
@@ -113,8 +117,8 @@ public sealed class ProcessOptimizer : IDisposable
             var s = new POWER_THROTTLING_STATE
             {
                 Version = 1,
-                ControlMask = ExecutionSpeed,
-                StateMask = enabled ? ExecutionSpeed : 0
+                ControlMask = controlMask,
+                StateMask = stateMask
             };
             SetProcessInformation(h, ProcessPowerThrottling, ref s,
                 (uint)Marshal.SizeOf<POWER_THROTTLING_STATE>());
@@ -124,7 +128,8 @@ public sealed class ProcessOptimizer : IDisposable
 
     public void Dispose() => Restore();
 
-    private readonly record struct ProcessSnapshot(ProcessPriorityClass Priority, bool? EcoQos);
+    private readonly record struct PowerState(uint ControlMask, uint StateMask);
+    private readonly record struct ProcessSnapshot(ProcessPriorityClass Priority, PowerState? PowerState);
     [StructLayout(LayoutKind.Sequential)]
     private struct POWER_THROTTLING_STATE { public uint Version, ControlMask, StateMask; }
 
