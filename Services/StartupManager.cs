@@ -14,7 +14,7 @@ public static class StartupManager
         if (enabled)
         {
             var path = Environment.ProcessPath ?? throw new InvalidOperationException("Не удалось определить путь программы.");
-            key.SetValue(AppName, $"\\\"{path}\\\"");
+            key.SetValue(AppName, $"\"{path}\"");
         }
         else key.DeleteValue(AppName, false);
     }
