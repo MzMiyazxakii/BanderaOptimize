@@ -8,7 +8,7 @@ public sealed class ProcessOptimizer : IDisposable
     private const uint SetInformation = 0x0200, QueryLimitedInformation = 0x1000;
     private const int ProcessPowerThrottling = 4;
     private const uint ExecutionSpeed = 0x1;
-    private readonly Dictionary<int, ProcessSnapshot> _original = new();
+    private readonly Dictionary<int, ProcessSnapshot> _original = new();\n    private readonly HashSet<int> _managed = new();
     private readonly HashSet<string> _protected = new(StringComparer.OrdinalIgnoreCase)
     {
         "System","Registry","smss","csrss","wininit","services","lsass","winlogon","svchost",
