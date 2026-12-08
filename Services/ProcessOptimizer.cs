@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
 
 namespace BanderaOptimize.Services;
@@ -9,6 +10,8 @@ public sealed class ProcessOptimizer : IDisposable
     private const int ProcessPowerThrottling = 4;
     private const uint ExecutionSpeed = 0x1;
     private readonly Dictionary<int, ProcessSnapshot> _original = new();
+    private readonly int _sessionId = Process.GetCurrentProcess().SessionId;
+    private readonly string _windowsDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Windows).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
     private readonly HashSet<int> _managed = new();
     private readonly HashSet<string> _protected = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -41,6 +44,10 @@ public sealed class ProcessOptimizer : IDisposable
                     if (name.Equals(gameName, StringComparison.OrdinalIgnoreCase)) boosted++;
                     continue;
                 }
+
+                if (p.SessionId != _sessionId) continue;
+                var executablePath = p.MainModule?.FileName;
+                if (string.IsNullOrWhiteSpace(executablePath) || executablePath.StartsWith(_windowsDirectory, StringComparison.OrdinalIgnoreCase)) continue;
 
                 if (name.Equals(gameName, StringComparison.OrdinalIgnoreCase))
                 {
