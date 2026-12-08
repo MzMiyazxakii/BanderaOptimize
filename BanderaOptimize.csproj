@@ -10,7 +10,7 @@
     <ApplicationIcon>Assets\RamIcon.ico</ApplicationIcon>
     <AssemblyName>BanderaOptimize</AssemblyName>
     <RootNamespace>BanderaOptimize</RootNamespace>
-    <Version>0.1.2</Version>
+    <Version>0.1.3</Version>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets\RamIcon.ico" />
