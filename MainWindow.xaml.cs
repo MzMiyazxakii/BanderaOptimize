@@ -25,6 +25,10 @@ public partial class MainWindow : Window
     private readonly AppSettings _appSettings = AppSettingsStore.Load();
     private Forms.NotifyIcon? _trayIcon;
     private CrosshairWindow? _crosshairWindow;
+    private bool _stalzoneInitialized;
+    private const string StalzoneHome = "https://stalzone.wiki/";
+    private const string StalzoneItems = "https://stalzone.wiki/items";
+    private const string StalzoneBuilds = "https://stalzone.wiki/builds-calculator";
 
     public MainWindow()
     {
@@ -42,6 +46,41 @@ public partial class MainWindow : Window
         Closing += MainWindow_Closing;
     }
 
+
+
+    private async void StalzoneBrowser_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (_stalzoneInitialized) return;
+        _stalzoneInitialized = true;
+        try
+        {
+            StalzoneStatus.Text = "Загрузка STALZONE Wiki…";
+            await StalzoneBrowser.EnsureCoreWebView2Async();
+            StalzoneBrowser.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
+            StalzoneBrowser.CoreWebView2.Settings.IsStatusBarEnabled = false;
+            StalzoneBrowser.CoreWebView2.Navigate(StalzoneHome);
+            StalzoneStatus.Text = "Поиск предметов и калькуляторы доступны с официального сайта.";
+        }
+        catch (Exception ex)
+        {
+            StalzoneStatus.Text = "Не удалось запустить встроенный браузер. Нужен Microsoft Edge WebView2 Runtime: " + ex.Message;
+        }
+    }
+
+    private void StalzoneItems_Click(object sender, RoutedEventArgs e)
+    {
+        if (StalzoneBrowser.CoreWebView2 is not null) StalzoneBrowser.CoreWebView2.Navigate(StalzoneItems);
+    }
+
+    private void StalzoneBuilds_Click(object sender, RoutedEventArgs e)
+    {
+        if (StalzoneBrowser.CoreWebView2 is not null) StalzoneBrowser.CoreWebView2.Navigate(StalzoneBuilds);
+    }
+
+    private void StalzoneReload_Click(object sender, RoutedEventArgs e)
+    {
+        if (StalzoneBrowser.CoreWebView2 is not null) StalzoneBrowser.CoreWebView2.Reload();
+    }
 
     private void InitializeTrayIcon()
     {
