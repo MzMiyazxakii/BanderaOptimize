@@ -117,7 +117,7 @@
     </Grid>
    </Border>
    <Border Grid.Row="1" Background="#101516" CornerRadius="10" BorderBrush="#263332" BorderThickness="1" ClipToBounds="True">
-    <Grid x:Name="StalzoneBrowserHost"/>
+    <TextBlock Text="База предметов и калькулятор сборок доступны на STALZONE Wiki. Нажми одну из кнопок выше — сайт откроется в браузере." Foreground="#9AA9A4" FontSize="14" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" Margin="36"/>
    </Border>
   </Grid>
  </TabItem>
