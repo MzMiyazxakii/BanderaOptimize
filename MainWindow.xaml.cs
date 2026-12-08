@@ -49,9 +49,10 @@ public partial class MainWindow : Window
 
 
 
-    private async void StalzoneTab_Selected(object sender, RoutedEventArgs e)
+    private void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        await NavigateStalzoneAsync("https://stalzone.wiki/items");
+        if (sender is TabControl tabs && ReferenceEquals(tabs.SelectedItem, StalzoneTab))
+            _ = NavigateStalzoneAsync("https://stalzone.wiki/items");
     }
 
     private async void StalzoneItems_Click(object sender, RoutedEventArgs e)
