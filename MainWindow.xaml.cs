@@ -29,6 +29,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        StartupCheck.IsChecked = _appSettings.StartWithWindows;
+        CrosshairCheck.IsChecked = _appSettings.CheapCrosshair;
         UpdateDiscordPreset();
         RefreshProcesses();
         _timer.Tick += (_, _) => ApplyPass();
@@ -81,6 +83,23 @@ public partial class MainWindow : Window
         _allowExit = true;
         Close();
         System.Windows.Application.Current.Shutdown();
+    }
+
+    private void SaveInlineSettings_Click(object sender, RoutedEventArgs e)
+    {
+        _appSettings.StartWithWindows = StartupCheck.IsChecked == true;
+        _appSettings.CheapCrosshair = CrosshairCheck.IsChecked == true;
+        try
+        {
+            StartupManager.SetEnabled(_appSettings.StartWithWindows);
+            AppSettingsStore.Save(_appSettings);
+            ApplyGameSettings();
+            SettingsSaveStatus.Text = "Настройки сохранены.";
+        }
+        catch (Exception ex)
+        {
+            SettingsSaveStatus.Text = "Не удалось сохранить: " + ex.Message;
+        }
     }
 
     private void OpenSettings_Click(object sender, RoutedEventArgs e)
