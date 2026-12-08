@@ -31,6 +31,9 @@ public partial class MainWindow : Window
         InitializeComponent();
         StartupCheck.IsChecked = _appSettings.StartWithWindows;
         CrosshairCheck.IsChecked = _appSettings.CheapCrosshair;
+        CrosshairXSlider.Value = _appSettings.CrosshairOffsetX;
+        CrosshairYSlider.Value = _appSettings.CrosshairOffsetY;
+        UpdateCrosshairColorPreview();
         UpdateDiscordPreset();
         RefreshProcesses();
         _timer.Tick += (_, _) => ApplyPass();
@@ -89,6 +92,8 @@ public partial class MainWindow : Window
     {
         _appSettings.StartWithWindows = StartupCheck.IsChecked == true;
         _appSettings.CheapCrosshair = CrosshairCheck.IsChecked == true;
+        _appSettings.CrosshairOffsetX = (int)CrosshairXSlider.Value;
+        _appSettings.CrosshairOffsetY = (int)CrosshairYSlider.Value;
         try
         {
             StartupManager.SetEnabled(_appSettings.StartWithWindows);
@@ -121,6 +126,45 @@ public partial class MainWindow : Window
         }
     }
 
+    private void CrosshairOffset_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (CrosshairXValue is null || CrosshairYValue is null) return;
+        CrosshairXValue.Text = $"{(int)CrosshairXSlider.Value} px";
+        CrosshairYValue.Text = $"{(int)CrosshairYSlider.Value} px";
+        _appSettings.CrosshairOffsetX = (int)CrosshairXSlider.Value;
+        _appSettings.CrosshairOffsetY = (int)CrosshairYSlider.Value;
+        if (_crosshairWindow is not null)
+            _crosshairWindow.Configure(_appSettings.CrosshairOffsetX, _appSettings.CrosshairOffsetY, _appSettings.CrosshairColor);
+    }
+
+    private void ChooseCrosshairColor_Click(object sender, RoutedEventArgs e)
+    {
+        using var picker = new Forms.ColorDialog { FullOpen = true, Color = System.Drawing.ColorTranslator.FromHtml(_appSettings.CrosshairColor) };
+        if (picker.ShowDialog() != Forms.DialogResult.OK) return;
+        var c = picker.Color;
+        _appSettings.CrosshairColor = $"#FF{c.R:X2}{c.G:X2}{c.B:X2}";
+        UpdateCrosshairColorPreview();
+        _crosshairWindow?.Configure(_appSettings.CrosshairOffsetX, _appSettings.CrosshairOffsetY, _appSettings.CrosshairColor);
+    }
+
+    private void UpdateCrosshairColorPreview()
+    {
+        try
+        {
+            var color = (Color)ColorConverter.ConvertFromString(_appSettings.CrosshairColor);
+            CrosshairColorPreview.Background = new SolidColorBrush(color);
+            CrosshairColorText.Text = $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+        }
+        catch
+        {
+            _appSettings.CrosshairColor = "#FFFF3030";
+            CrosshairColorPreview.Background = Brushes.Red;
+            CrosshairColorText.Text = "#FF3030";
+        }
+        if (CrosshairXValue is not null) CrosshairXValue.Text = $"{_appSettings.CrosshairOffsetX} px";
+        if (CrosshairYValue is not null) CrosshairYValue.Text = $"{_appSettings.CrosshairOffsetY} px";
+    }
+
     private void ApplyGameSettings()
     {
         if (_appSettings.CheapCrosshair)
@@ -128,9 +172,14 @@ public partial class MainWindow : Window
             if (_crosshairWindow is null)
             {
                 _crosshairWindow = new CrosshairWindow();
+                _crosshairWindow.Configure(_appSettings.CrosshairOffsetX, _appSettings.CrosshairOffsetY, _appSettings.CrosshairColor);
                 _crosshairWindow.Show();
             }
-            else if (!_crosshairWindow.IsVisible) _crosshairWindow.Show();
+            else
+            {
+                _crosshairWindow.Configure(_appSettings.CrosshairOffsetX, _appSettings.CrosshairOffsetY, _appSettings.CrosshairColor);
+                if (!_crosshairWindow.IsVisible) _crosshairWindow.Show();
+            }
         }
         else
         {
