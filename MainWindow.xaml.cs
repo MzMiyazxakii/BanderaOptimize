@@ -102,7 +102,7 @@ public partial class MainWindow : Window
         var discordIntensity = (int)DiscordSlider.Value;
         try
         {
-            var boosted = _optimizer.Apply(game.Name, exclusions, "Discord", discordIntensity > 0);
+            var boosted = _optimizer.Apply(game.Name, exclusions);
             var discordCount = _discord.Apply(discordIntensity);
             ActivityText.Text = $"Активно  ·  {game.Name}: High  ·  Discord: {discordCount} процессов  ·  Исключений: {exclusions.Count}";
         }
