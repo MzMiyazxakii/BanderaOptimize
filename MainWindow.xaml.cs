@@ -8,6 +8,7 @@ using Microsoft.Win32;
 using BanderaOptimize.Models;
 using BanderaOptimize.Services;
 using Forms = System.Windows.Forms;
+using Microsoft.Web.WebView2.Wpf;
 
 namespace BanderaOptimize;
 
@@ -25,6 +26,9 @@ public partial class MainWindow : Window
     private readonly AppSettings _appSettings = AppSettingsStore.Load();
     private Forms.NotifyIcon? _trayIcon;
     private CrosshairWindow? _crosshairWindow;
+    private bool _settingsInitialized;
+    private WebView2? _stalzoneBrowser;
+    private bool _stalzoneInitializing;
 
     public MainWindow()
     {
@@ -38,32 +42,120 @@ public partial class MainWindow : Window
         RefreshProcesses();
         _timer.Tick += (_, _) => ApplyPass();
         InitializeTrayIcon();
+        _settingsInitialized = true;
         ApplyGameSettings();
         Closing += MainWindow_Closing;
     }
 
 
 
-    private void OpenStalzonePage(string url)
+    private async void StalzoneTab_Selected(object sender, RoutedEventArgs e)
     {
-        try
+        await NavigateStalzoneAsync("https://stalzone.wiki/items");
+    }
+
+    private async void StalzoneItems_Click(object sender, RoutedEventArgs e)
+    {
+        await NavigateStalzoneAsync("https://stalzone.wiki/items");
+    }
+
+    private async void StalzoneBuilds_Click(object sender, RoutedEventArgs e)
+    {
+        await NavigateStalzoneAsync("https://stalzone.wiki/builds-calculator");
+    }
+
+    private async void StalzoneReload_Click(object sender, RoutedEventArgs e)
+    {
+        if (_stalzoneBrowser?.CoreWebView2 is not null)
         {
-            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            _stalzoneBrowser.Reload();
+            StalzoneStatus.Text = "Страница обновляется...";
         }
-        catch (Exception ex)
+        else
         {
-            MessageBox.Show("Не удалось открыть сайт: " + ex.Message, "STALZONE", MessageBoxButton.OK, MessageBoxImage.Warning);
+            await NavigateStalzoneAsync("https://stalzone.wiki/items");
         }
     }
 
-    private void StalzoneItems_Click(object sender, RoutedEventArgs e) =>
-        OpenStalzonePage("https://stalzone.wiki/");
+    private async Task NavigateStalzoneAsync(string url)
+    {
+        if (_stalzoneBrowser?.CoreWebView2 is not null)
+        {
+            _stalzoneBrowser.CoreWebView2.Navigate(url);
+            StalzoneStatus.Text = url.Contains("builds-calculator", StringComparison.OrdinalIgnoreCase)
+                ? "Калькулятор сборок STALZONE Wiki"
+                : "База предметов STALZONE Wiki";
+            return;
+        }
 
-    private void StalzoneBuilds_Click(object sender, RoutedEventArgs e) =>
-        OpenStalzonePage("https://stalzone.wiki/");
+        if (_stalzoneInitializing) return;
+        _stalzoneInitializing = true;
+        StalzoneStatus.Text = "Подключение к STALZONE Wiki...";
+        StalzoneLoadingText.Text = "Загружаю встроенный браузер и данные сайта...";
+        try
+        {
+            var browser = new WebView2
+            {
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Stretch,
+                DefaultBackgroundColor = System.Drawing.Color.FromArgb(13, 16, 17)
+            };
+            _stalzoneBrowser = browser;
+            StalzoneBrowserHost.Children.Clear();
+            StalzoneBrowserHost.Children.Add(browser);
+            await browser.EnsureCoreWebView2Async();
+            browser.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
+            browser.CoreWebView2.Settings.IsStatusBarEnabled = false;
+            browser.Source = new Uri(url);
+            StalzoneStatus.Text = "Подключено к STALZONE Wiki";
+        }
+        catch (Exception ex)
+        {
+            _stalzoneBrowser = null;
+            StalzoneBrowserHost.Children.Clear();
+            StalzoneLoadingText.Text =
+                "Не удалось запустить встроенный браузер: " + ex.Message +
+                "\n\nУстанови Microsoft Edge WebView2 Runtime и повторно открой вкладку STALZONE.";
+            StalzoneBrowserHost.Children.Add(new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(18, 26, 39)),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(24),
+                Child = new TextBlock
+                {
+                    Text = StalzoneLoadingText.Text,
+                    Foreground = new SolidColorBrush(Color.FromRgb(170, 184, 204)),
+                    FontSize = 13,
+                    TextWrapping = TextWrapping.Wrap,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    HorizontalAlignment = HorizontalAlignment.Center
+                }
+            });
+            StalzoneStatus.Text = "Ошибка подключения к встроенному браузеру";
+        }
+        finally
+        {
+            _stalzoneInitializing = false;
+        }
+    }
 
-    private void StalzoneReload_Click(object sender, RoutedEventArgs e) =>
-        OpenStalzonePage("https://stalzone.wiki/");
+    private void CrosshairCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_settingsInitialized) return;
+        _appSettings.CheapCrosshair = CrosshairCheck.IsChecked == true;
+        try
+        {
+            AppSettingsStore.Save(_appSettings);
+            ApplyGameSettings();
+            SettingsSaveStatus.Text = _appSettings.CheapCrosshair
+                ? "Прицел включён и отображается поверх окон."
+                : "Прицел выключен.";
+        }
+        catch (Exception ex)
+        {
+            SettingsSaveStatus.Text = "Не удалось применить прицел: " + ex.Message;
+        }
+    }
 
     private void InitializeTrayIcon()
     {
