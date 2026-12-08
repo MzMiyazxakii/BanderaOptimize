@@ -35,8 +35,8 @@
       <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
        <TextBlock Text="ВЫКЛ" Foreground="#91A0B7" FontSize="9"/><TextBlock Grid.Column="1" Text="25%" Foreground="#91A0B7" FontSize="9" HorizontalAlignment="Center"/><TextBlock Grid.Column="2" Text="50%" Foreground="#91A0B7" FontSize="9" HorizontalAlignment="Center"/><TextBlock Grid.Column="3" Text="75%" Foreground="#91A0B7" FontSize="9" HorizontalAlignment="Center"/><TextBlock Grid.Column="4" Text="100%" Foreground="#91A0B7" FontSize="9" HorizontalAlignment="Right"/>
       </Grid>
-      <Border Background="#0D1420" CornerRadius="10" Padding="12" Margin="0,17,0,0"><TextBlock x:Name="DiscordDescription" Text="Сбалансированный режим: Below Normal + EcoQoS. Голос, видео и демонстрация экрана остаются включёнными." Foreground="#AAB8CC" FontSize="11" TextWrapping="Wrap"/></Border>
-      <TextBlock Text="Проценты обозначают уровень оптимизации, а не жёсткий лимит CPU. Жёсткое ограничение может вызывать пропуски звука и кадров при демонстрации." Foreground="#718198" FontSize="10" TextWrapping="Wrap" Margin="0,12,0,0"/>
+      <Border Background="#0D1420" CornerRadius="10" Padding="12" Margin="0,17,0,0"><TextBlock x:Name="DiscordDescription" Text="Сбалансированный режим: приоритет Discord Below Normal. Не включает системное энергосбережение для аудио и видео." Foreground="#AAB8CC" FontSize="11" TextWrapping="Wrap"/></Border>
+      <TextBlock Text="Проценты — это сила профиля приоритета, а не точный лимит CPU. 100% переводит Discord в Idle и может вызвать задержки голоса и демонстрации. Для стрима лучше 25–50%." Foreground="#718198" FontSize="10" TextWrapping="Wrap" Margin="0,12,0,0"/>
      </StackPanel>
     </Border>
     <Border Background="#121A27" CornerRadius="16" Padding="20">
