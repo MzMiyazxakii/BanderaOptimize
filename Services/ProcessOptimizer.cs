@@ -8,32 +8,47 @@ public sealed class ProcessOptimizer : IDisposable
     private const uint SetInformation = 0x0200, QueryLimitedInformation = 0x1000;
     private const int ProcessPowerThrottling = 4;
     private const uint ExecutionSpeed = 0x1;
-    private readonly Dictionary<int, ProcessSnapshot> _original = new();\n    private readonly HashSet<int> _managed = new();
+    private readonly Dictionary<int, ProcessSnapshot> _original = new();
+    private readonly HashSet<int> _managed = new();
     private readonly HashSet<string> _protected = new(StringComparer.OrdinalIgnoreCase)
     {
         "System","Registry","smss","csrss","wininit","services","lsass","winlogon","svchost",
         "fontdrvhost","dwm","explorer","audiodg","spoolsv","sihost","RuntimeBroker",
         "SearchHost","StartMenuExperienceHost","ShellExperienceHost","SecurityHealthService",
         "MsMpEng","NisSrv","WmiPrvSE","WUDFHost","dasHost","BthServ","ctfmon","taskhostw",
-        "conhost","Idle","taskmgr"
+        "conhost","Idle","taskmgr","ApplicationFrameHost","TextInputHost","SearchIndexer",
+        "SearchProtocolHost","SearchFilterHost","LockApp","LogonUI","WidgetService"
     };
 
     public int Apply(string gameName, IEnumerable<string> excludedNames)
     {
         if (string.IsNullOrWhiteSpace(gameName)) return 0;
-        var excluded = new HashSet<string>(excludedNames, StringComparer.OrdinalIgnoreCase) { gameName, "BanderaOptimize" };
+        var excluded = new HashSet<string>(excludedNames, StringComparer.OrdinalIgnoreCase)
+        {
+            gameName, "BanderaOptimize"
+        };
         var boosted = 0;
+
         foreach (var p in Process.GetProcesses())
         {
             try
             {
                 var name = p.ProcessName;
                 if (_protected.Contains(name)) continue;
+
+                if (_managed.Contains(p.Id))
+                {
+                    if (name.Equals(gameName, StringComparison.OrdinalIgnoreCase)) boosted++;
+                    continue;
+                }
+
                 if (name.Equals(gameName, StringComparison.OrdinalIgnoreCase))
                 {
                     Remember(p);
-                    if (p.PriorityClass != ProcessPriorityClass.High) p.PriorityClass = ProcessPriorityClass.High;
+                    if (p.PriorityClass != ProcessPriorityClass.High)
+                        p.PriorityClass = ProcessPriorityClass.High;
                     SetEcoQos(p.Id, false);
+                    _managed.Add(p.Id);
                     boosted++;
                 }
                 else if (!excluded.Contains(name))
@@ -42,6 +57,7 @@ public sealed class ProcessOptimizer : IDisposable
                     if ((int)p.PriorityClass > (int)ProcessPriorityClass.BelowNormal)
                         p.PriorityClass = ProcessPriorityClass.BelowNormal;
                     SetEcoQos(p.Id, true);
+                    _managed.Add(p.Id);
                 }
             }
             catch { }
@@ -64,12 +80,14 @@ public sealed class ProcessOptimizer : IDisposable
             catch { }
         }
         _original.Clear();
+        _managed.Clear();
     }
 
     private void Remember(Process p)
     {
         if (_original.ContainsKey(p.Id)) return;
-        try { _original[p.Id] = new ProcessSnapshot(p.PriorityClass, ReadEcoQos(p.Id)); } catch { }
+        try { _original[p.Id] = new ProcessSnapshot(p.PriorityClass, ReadEcoQos(p.Id)); }
+        catch { }
     }
 
     private static bool? ReadEcoQos(int pid)
@@ -79,7 +97,8 @@ public sealed class ProcessOptimizer : IDisposable
         try
         {
             var s = new POWER_THROTTLING_STATE { Version = 1 };
-            return GetProcessInformation(h, ProcessPowerThrottling, ref s, (uint)Marshal.SizeOf<POWER_THROTTLING_STATE>())
+            return GetProcessInformation(h, ProcessPowerThrottling, ref s,
+                (uint)Marshal.SizeOf<POWER_THROTTLING_STATE>())
                 ? (s.StateMask & ExecutionSpeed) != 0 : null;
         }
         finally { CloseHandle(h); }
@@ -91,17 +110,32 @@ public sealed class ProcessOptimizer : IDisposable
         if (h == IntPtr.Zero) return;
         try
         {
-            var s = new POWER_THROTTLING_STATE { Version = 1, ControlMask = ExecutionSpeed, StateMask = enabled ? ExecutionSpeed : 0 };
-            SetProcessInformation(h, ProcessPowerThrottling, ref s, (uint)Marshal.SizeOf<POWER_THROTTLING_STATE>());
+            var s = new POWER_THROTTLING_STATE
+            {
+                Version = 1,
+                ControlMask = ExecutionSpeed,
+                StateMask = enabled ? ExecutionSpeed : 0
+            };
+            SetProcessInformation(h, ProcessPowerThrottling, ref s,
+                (uint)Marshal.SizeOf<POWER_THROTTLING_STATE>());
         }
         finally { CloseHandle(h); }
     }
 
     public void Dispose() => Restore();
+
     private readonly record struct ProcessSnapshot(ProcessPriorityClass Priority, bool? EcoQos);
-    [StructLayout(LayoutKind.Sequential)] private struct POWER_THROTTLING_STATE { public uint Version, ControlMask, StateMask; }
-    [DllImport("kernel32.dll", SetLastError=true)] private static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
-    [DllImport("kernel32.dll", SetLastError=true)] private static extern bool CloseHandle(IntPtr handle);
-    [DllImport("kernel32.dll", SetLastError=true)] private static extern bool SetProcessInformation(IntPtr process, int infoClass, ref POWER_THROTTLING_STATE info, uint size);
-    [DllImport("kernel32.dll", SetLastError=true)] private static extern bool GetProcessInformation(IntPtr process, int infoClass, ref POWER_THROTTLING_STATE info, uint size);
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POWER_THROTTLING_STATE { public uint Version, ControlMask, StateMask; }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr handle);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetProcessInformation(IntPtr process, int infoClass,
+        ref POWER_THROTTLING_STATE info, uint size);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetProcessInformation(IntPtr process, int infoClass,
+        ref POWER_THROTTLING_STATE info, uint size);
 }
