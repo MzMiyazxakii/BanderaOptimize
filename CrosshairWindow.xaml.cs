@@ -75,7 +75,7 @@ public partial class CrosshairWindow : Window
         // use the monitor containing the pointer so multi-monitor setups remain predictable.
         var monitor = foreground != IntPtr.Zero && gameIsForeground
             ? Screen.FromHandle(foreground)
-            : Screen.FromPoint(Cursor.Position);
+            : Screen.FromPoint(System.Windows.Forms.Cursor.Position);
         var bounds = monitor.Bounds;
         var targetX = bounds.Left + (bounds.Width - Width) / 2 + _offsetX;
         var targetY = bounds.Top + (bounds.Height - Height) / 2 + _offsetY;
